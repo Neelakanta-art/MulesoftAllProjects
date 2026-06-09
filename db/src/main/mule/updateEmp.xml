@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="updateEmpFlow" doc:id="c81daac8-4584-4321-80b0-5f07f143085c" >
+		<http:listener doc:name="Listener" doc:id="870801a0-68b6-4ca3-ae0e-2555c093877e" config-ref="HTTP_Listener_config" path="updateEmployee" allowedMethods="PUT"/>
+		<logger level="INFO" doc:name="Logger" doc:id="f96f5e20-fb18-4cdb-a70b-0bdb8c6f3e52" message="started"/>
+		<db:update doc:name="Update" doc:id="911bb52e-8d43-47fb-81f2-07d78f4e3e20" config-ref="Database_Config">
+			<db:sql ><![CDATA[UPDATE employee
+SET salary = :empsalary
+WHERE empId = :empid;
+]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+  "empsalary": payload.salary,
+  "empid": payload.empId
+}]]]></db:input-parameters>
+		</db:update>
+		<ee:transform doc:name="Transform Message" doc:id="278e4cea-5ea2-49db-bd09-7684c94807af" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status" : 200,
+	"messsage" : "successfully updated"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="8e0d92d3-d3fa-48b1-aa0e-ab8a437775d4" message="ended"/>
+	</flow>
+</mule>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="75dd9656-0c98-45d3-8001-386bb5e31632" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="861815ab-76ba-4362-bb5a-db79d2a767d2" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="root" database="mulesoft" />
+	</db:config>
+	<flow name="forparallelFlow" doc:id="01fc400b-060b-4fcb-8356-e01bff85d6a5" >
+		<http:listener doc:name="Listener" doc:id="6cd5e95f-0199-4b2e-9dac-c41b46c6fae1" config-ref="HTTP_Listener_config" path="/insert"/>
+		<logger level="INFO" doc:name="Start Logger" doc:id="3a33b8d0-19e0-4b1f-967f-0825504170c3" message="Flow to insert rows has started"/>
+		<ee:transform doc:name="Transform Message" doc:id="f5097499-2d70-40fc-a9d4-f7c15e271653" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[
+  { "name": "Alice", "age": 28 },
+  { "name": "Bob", "age": 34 },
+  { "name": "Charlie", "age": 22 },
+  { "name": "Diana", "age": 30 },
+  { "name": "Ethan", "age": 26 },
+  { "name": "Fiona", "age": 35 },
+  { "name": "George", "age": 29 },
+  { "name": "Hannah", "age": 24 },
+  { "name": "Ian", "age": 32 },
+  { "name": "Julia", "age": 27 }
+]
+  
+
+ ]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<foreach doc:name="For Each" doc:id="02304976-3329-411f-b8fb-56e433599070" >
+			<logger level="INFO" doc:name="Logger" doc:id="73ab35d6-bbea-47e5-a0cb-cc7e74254a05" message="#[payload]"/>
+			<db:insert doc:name="InsertInto-name_age" doc:id="8f9fa02b-3a58-4398-807e-100bdb4eb0ce" config-ref="Database_Config">
+				<db:sql ><![CDATA[insert into name_age (name,age) values(:name, :age);]]></db:sql>
+				<db:input-parameters ><![CDATA[#[{
+	name : payload.name,
+	age : payload.age
+}]]]></db:input-parameters>
+			</db:insert>
+			<set-variable value="#[vars.counter]" doc:name="Set Variable" doc:id="887f76e0-55ae-4797-9720-8d432f8f5b00" variableName="affectedRows"/>
+		</foreach>
+		<ee:transform doc:name="Transform Message" doc:id="d50d411a-ea3d-4abe-9767-597111fefca1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"totalAffectedRows" : vars.affectedRows
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="81f63493-bf78-4230-9b95-51314e23705c" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="choicerouterFlow1" doc:id="a4dfa4ce-5ca5-4303-81c6-3496ca28fd96" >
+		<ee:transform doc:name="Transform Message" doc:id="0a9406c6-cae3-4c33-9ef6-48955f5808be" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="choicerouterFlow" doc:id="05d5bf53-1890-42e0-aa63-1a1b9c9d8387" >
+		<http:listener doc:name="Listener" doc:id="e746baa7-41b1-4358-90c8-bf3b4c43b6e6" config-ref="HTTP_Listener_config" path="choice"/>
+		<logger level="INFO" doc:name="Logger" doc:id="8f6b09cd-e6ba-438f-8414-7dfa2ac9f81b" />
+		<choice doc:name="Choice" doc:id="491cb56d-0671-44f3-af32-0558549345ff" >
+			<when expression="payload is String">
+				<logger level="INFO" doc:name="Logger" doc:id="e4a45676-3da1-4413-8a0a-2d3c9544b1ed" message="#[payload]"/>
+				<ee:transform doc:name="Transform Message" doc:id="a9be8727-5263-4529-841e-3a4671ff8acc" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Logger" doc:id="c7158293-09f9-4317-9832-30a17e421ddd" message="default block"/>
+				<ee:transform doc:name="Transform Message" doc:id="63064050-f627-4090-b011-5e6705f492f8" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"message" : "default executed"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+</mule>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="324e3f59-48da-4ded-9eff-d6c08e0f9b99" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="38f01fc9-55bf-4632-b3e9-a5895fa0202e" >
+		<jms:active-mq-connection username="admin" password="admin" >
+			<jms:factory-configuration brokerUrl="tcp://0.0.0.0:61616" />
+		</jms:active-mq-connection>
+	</jms:config>
+	<flow name="activemq_begFlow" doc:id="5038b1f7-ee5d-41df-978d-21011ad818ad" >
+		<http:listener doc:name="Listener" doc:id="b1b6a992-7fc0-454f-908e-77a4b74d9e64" config-ref="HTTP_Listener_config" path="/queue"/>
+		<jms:publish doc:name="Publish" doc:id="b40c5379-9fe9-4aa3-a92c-4a79577a919c" config-ref="JMS_Config" destination="q1"/>
+		<logger level="INFO" doc:name="Logger" doc:id="c8b11309-f6e6-4ff7-9dd1-a06566d970e4" message="ended"/>
+	</flow>
+	<!-- [STUDIO:"activemq_begFlow1"]<flow name="activemq_begFlow1" doc:id="c72bb63e-4cc8-4c3f-899e-95b396319a4c" >
+		<jms:listener doc:name="On New Message" doc:id="bea619af-e036-4262-9ff2-c051aac21e0b" config-ref="JMS_Config" destination="q1"/>
+		<logger level="INFO" doc:name="Logger" doc:id="edfdabde-2c21-414a-9a1f-c6ca19816df8" message="message consumed #[payload&#93;"/>
+	</flow> [STUDIO] -->
+	<flow name="activemq_begFlow1" doc:id="fda71619-def5-4bfd-8733-53f12af15c13" >
+		<http:listener doc:name="Listener" doc:id="4e66bace-82f6-44b6-9ba1-dfe89ec9456e" config-ref="HTTP_Listener_config" path="/consume"/>
+		<jms:consume doc:name="Consume" doc:id="32054f46-7ac4-4cf9-b741-b1dfc2258f44" config-ref="JMS_Config" destination="q1"/>
+		<logger level="INFO" doc:name="Logger" doc:id="a38f5fe0-f9c0-4c18-b1a8-96c2cb52e652" message="#[payload]"/>
+	</flow>
+</mule>

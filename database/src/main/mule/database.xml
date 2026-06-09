@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="44f55362-a8dd-47f1-ae99-e2b04b428e9b" basePath="/emp" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="databaseFlow" doc:id="b2a450cd-b357-4460-99f6-d76dfa3b472c" >
+		<http:listener doc:name="Listener" doc:id="6135a3f3-bf54-4eb7-b35e-265113892aee" config-ref="HTTP_Listener_config" path="/insertRow"/>
+		<logger level="INFO" doc:name="Logger" doc:id="e2d32ab8-341b-4924-9178-9174aba7d553" message="flow started"/>
+		<db:insert doc:name="Insert" doc:id="c06501bd-973c-43bf-b7a8-9ca4756d2b2c">
+			<db:sql ><![CDATA[insert into employee(empId,empName,salary) values (:empid,:empname,:salary)]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	
+	empid : payload.empId,
+	empname : payload.empName,
+	empsalary : payload.salary
+}]]]></db:input-parameters>
+		</db:insert>
+		<ee:transform doc:name="Transform Message" doc:id="583ee179-ce01-410d-b35c-2d52f923c13f" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status" : 200,
+	"message" : "Success"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

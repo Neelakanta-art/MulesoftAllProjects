@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<munit:config name="weather-test-suite.xml" />
+	<munit:test name="weather-test-suite-get:\weather:weather-configTest" doc:id="0fa75280-1d0e-499e-8139-e67cf9a2729c" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when
+    doc:name="Mock Weather API"
+    processor="http:request">
+
+    <munit-tools:with-attributes>
+        <munit-tools:with-attribute
+            attributeName="path"
+            whereValue="/v1/current.json"/>
+        <munit-tools:with-attribute
+            attributeName="method"
+            whereValue="GET"/>
+    </munit-tools:with-attributes>
+
+    <munit-tools:then-return>
+        <munit-tools:payload
+            value="#[MunitTools::getResourceAsString('weatherResponse.json')]"
+            mediaType="application/json"/>
+    </munit-tools:then-return>
+
+</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="e8bd8b39-ccc8-45e4-af24-3d0d56df2906" >
+				<munit:payload value='{"json" : "value"}' mediaType="application/json" />
+				<munit:attributes value='#[{queryParams:{"q":"chennai"}}]' />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to get:\weather:weather-config" doc:id="ee8ea0ff-130b-4e3d-abae-1d3c5bf954eb" name="get:\weather:weather-config"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-equals doc:name="Assert equals" doc:id="d4f768e4-2cbf-478d-8047-7915e79683a1" actual="#[payload.current.uv]" expected="#[7.6 as Number]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="weather-test-suiteTest" doc:id="fb2069ad-20a7-41d9-9041-45b01b16ff19" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock Weather API" doc:id="4e7855d7-07b9-462b-9600-bc19f9179736" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="/v1/current.json" attributeName="path" />
+					<munit-tools:with-attribute whereValue="GET" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="e524a089-2970-472e-a489-58b9efd28d94" >
+				<munit:payload value='{"json" : "value"}' />
+				<munit:attributes value='#[{queryParams:{"q":"chennai"}}]' />
+			</munit:set-event>
+			<try doc:name="Try" doc:id="097c682f-23f2-49e6-a1cc-a618f087c21d" >
+				<flow-ref doc:name="Flow-ref to get:\weather:weather-config" doc:id="650d5f10-875a-4db3-b02f-6154cb9105be" name="get:\weather:weather-config" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="d8b744e2-9b5c-4733-ac84-3b64b264cd68" >
+						<ee:transform doc:name="Transform Message" doc:id="edeae862-bdab-4d1c-828e-e8ced0df1941" >
+							<ee:message >
+								<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code : 404,
+		errorType : "BAD_REQUEST",
+		errorDescription : "bad request came"
+	}
+}]]></ee:set-payload>
+							</ee:message>
+						</ee:transform>
+					</on-error-continue>
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-equals doc:name="Assert equals" doc:id="b278b407-0298-4d41-aa6a-90cd81304adb" actual="#[payload.error.code]" expected="#[404 as Number]"/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="weather-test-suite-get:\weather:weather-configTest1" doc:id="051f4d94-6470-449a-8bef-53bf33d451e8" description="Test">
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to get:\weather:weather-config" doc:id="85f67a47-ca6b-432f-94a4-f1550a5457c4" name="get:\weather:weather-config"/>
+		</munit:execution>
+	</munit:test>
+
+
+</mule>

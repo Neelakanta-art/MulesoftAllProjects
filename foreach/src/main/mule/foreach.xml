@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:sockets="http://www.mulesoft.org/schema/mule/sockets" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/sockets http://www.mulesoft.org/schema/mule/sockets/current/mule-sockets.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="43af3bcc-d3a2-419a-ba01-0e03526f3db7" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="foreachFlow" doc:id="65bed046-7581-40ab-a250-733330401a53" >
+		<http:listener doc:name="Listener" doc:id="883c81f8-e7fe-4181-af93-a0e80ed3881f" config-ref="HTTP_Listener_config" path="/foreach"/>
+		<logger level="INFO" doc:name="Start Logger" doc:id="7d270b51-88b5-4c19-8e09-46f03610bb66" message="flow has started "/>
+		<ee:transform doc:name="Transform Message" doc:id="8cf0cd87-a448-45ca-bfc7-3e1fcc27d506" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[1,2,3,"a",5]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<ee:transform doc:name="Transform Message" doc:id="15b1ceaf-1f6c-4d5a-8f69-d177567e1ee9" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="successResponse" ><![CDATA[%dw 2.0
+output application/json
+---
+[]]]></ee:set-variable>
+				<ee:set-variable variableName="erroResponse" ><![CDATA[%dw 2.0
+output application/json
+---
+[]]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<foreach doc:name="For Each" doc:id="71a53e1a-5a2d-40fc-bdc3-ad0706bdd36e">
+			<try doc:name="Try" doc:id="2889b2d6-6a6b-4b99-acc8-d42ab074780e" >
+				<logger level="INFO" doc:name="" doc:id="7dae2f02-9337-4d60-8f66-ef7af32282c2" message="#[payload]" />
+				<set-payload value="#[payload * 10]" doc:name="Set Payload" doc:id="053e50e8-b04c-461b-b1af-46c82214e41c" />
+				<logger level="INFO" doc:name="Logger" doc:id="ce7017cc-a168-445d-8460-05beb00aa98b" message="#[payload]" />
+				<ee:transform doc:name="Transform Message" doc:id="ab147dff-0d38-4077-b488-b71a0734558c">
+					<ee:message>
+					</ee:message>
+					<ee:variables>
+						<ee:set-variable variableName="successResponse"><![CDATA[%dw 2.0
+output application/json
+---
+vars.successResponse + payload
+
+]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="d666f51b-3b0c-4738-a2e2-7ea852a728a5" >
+						<logger level="INFO" doc:name="Logger" doc:id="0fc2f595-f6db-4d08-b4fc-d8be7a920bbb" />
+						<ee:transform doc:name="Transform Message" doc:id="2d626a3a-4b0a-4da0-aa9d-89a33a3a5448" >
+							<ee:message >
+							</ee:message>
+							<ee:variables >
+								<ee:set-variable variableName="erroResponse" ><![CDATA[%dw 2.0
+output application/java
+---
+vars.erroResponse + payload]]></ee:set-variable>
+							</ee:variables>
+						</ee:transform>
+					</on-error-continue>
+				</error-handler>
+			</try>
+		</foreach>
+		<logger level="INFO" doc:name="Logger" doc:id="c4aeb95e-e321-4171-b0e8-6639be6b78d3" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="57ef5602-46e1-4e52-9e7d-a9d22ed7fa61" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"success" : vars.successResponse,
+	"error" : vars.erroResponse
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="End Logger" doc:id="7593c03e-9f6d-41d0-9939-7705d52c6a3a" message="flow has ended"/>
+	</flow>
+</mule>

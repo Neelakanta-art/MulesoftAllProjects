@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="experience-api-test-suite.xml" />
+	<munit:test name="order_success" doc:id="728cb819-6ec6-414a-8cb7-4debae8dc734" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="92881fb9-1cd3-4c50-80ff-79e7f0ea2240" processor="http:request">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="9f53d72d-1383-4a75-82f1-09bc1cb69fee" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="POST" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"status" : "success"&#10;}]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="5bfda249-6d5d-4e67-b602-0116d1e8bd48" >
+				<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "orderId": "ORD-1001",&#10;  "customerId": "C001",&#10;  "customerEmail": "kothaneelakanta001@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50,&#10;  "totalAmount": 100&#10;}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to post:\orders:application\json:order-config" doc:id="53e62638-e8cb-42c8-92a5-e8122f045450" name="post:\orders:application\json:order-config"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="b1c929a5-1139-40c1-9a6c-9ce91a28c48b" expression="#[payload.status]" is='#[MunitTools::equalTo("SUCCESS")]'/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="order_api_success" doc:id="9583515e-851d-4141-8065-1e3f90d64a90" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="5ff20259-c989-439d-afb0-213628c99104" processor="apikit:router">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;&#10;  "status": "accepted",&#10;  "message": "Order received"&#10;}]' mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="45438122-fae6-4a5e-8226-83f540f80b39" >
+				<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "customerId": "C001",&#10;  "customerEmail": "test@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50.00,&#10;  "totalAmount": 100.00&#10;}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to order-main" doc:id="ebe7298b-d906-4ea8-820e-a402f72f0ffd" name="order-main"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="ec286215-518b-4834-a57d-6a67bf805cdd" expression="#[payload.message]" is='#[MunitTools::equalTo("Order received")]'/>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikitbad_request" doc:id="90dfeae5-e4a0-47ec-867f-494d1becb5d8" description="Test" expectedErrorType="APIKIT:BAD_REQUEST" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="38d03b57-86c9-4175-8bea-5ffac61462a7" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="bb48e4dc-d8da-46c8-a003-fe6486648fa0" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="b24d7918-428a-4af1-b58d-ee2770b0c10b" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikit_notfound" doc:id="08adaa18-119d-41d2-a3aa-338df5a1dc3e" description="Test" expectedErrorType="APIKIT:NOT_FOUND" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="d444cb36-f0e1-4683-a2e4-be1de2b17f37" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="84091c7c-c313-4713-8798-7853ac9855c2" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="62804c99-f912-4c71-8d96-0bfd9f0d1d0f" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikit_method_not_allowed" doc:id="a1a5bc2e-b64f-4e23-bd17-b81c1fda0336" description="Test" expectedErrorType="APIKIT:METHOD_NOT_ALLOWED" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="f89e4477-1595-4961-b4ee-2dd092a5bc8e" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:METHOD_NOT_ALLOWED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="53b12270-d00e-4845-af0b-c0f98ea0af26" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="1ab9c662-5d29-47ca-9cc2-92828eb9a965" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikit_NOT_ACCEPTABLE" doc:id="a3a09b0f-94ce-4e9d-9197-6976e625a953" description="Test" expectedErrorType="APIKIT:NOT_ACCEPTABLE" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="3c547792-67d7-4de7-b99d-5761c92ddd38" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_ACCEPTABLE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="14c2c98a-7f0f-4b50-af56-3a55d8281e8a" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="d978b3b5-047a-4a02-9387-93d84d43b4d2" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikit_UNSUPPORTED_MEDIA_TYPE" doc:id="0f9c1712-af75-464f-aeb4-b7a45e638b1d" description="Test" expectedErrorType="APIKIT:UNSUPPORTED_MEDIA_TYPE" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="5be53bc4-bbdb-48a3-bf37-f5b17b6b9b3b" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:UNSUPPORTED_MEDIA_TYPE" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="917babdd-b294-4ea8-bbcd-8c010cdddecc" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="8a2555b8-6766-4a31-b843-3f93813afec3" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="apikit_NOT_IMPLEMENTED" doc:id="6516d1d0-641f-4128-84dd-7637fe512cec" description="Test" expectedErrorType="APIKIT:NOT_IMPLEMENTED" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="62454d4d-2d32-4403-8ac5-f170bb0178d2" processor="apikit:router" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="order-config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_IMPLEMENTED" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="1fcde9fc-436b-451b-8e67-b44096ed0bd6" name="order-main" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="3c914315-d955-4bf8-afdb-1af2856f2671" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="orderPost_HttpConnectivity" doc:id="0511645e-deb5-4f15-a435-f43e72d83626" description="Test" expectedErrorType="HTTP:CONNECTIVITY" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="2f512379-349c-4494-af08-9aef5caf83cb" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="9f53d72d-1383-4a75-82f1-09bc1cb69fee" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="POST" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="HTTP:CONNECTIVITY" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="d94f5797-c88b-4dd9-8d94-59eac6dc3b61">
+			<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "orderId": "ORD-1001",&#10;  "customerId": "C001",&#10;  "customerEmail": "kothaneelakanta001@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50,&#10;  "totalAmount": 100&#10;}]' mediaType="application/json" />
+		</munit:set-event>
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="5e629787-c489-4e39-8b42-4c4357fa1eb6" name="post:\orders:application\json:order-config" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="28aa5e98-6b9e-4573-9eb6-8d5a7ada7250" expression="#[payload.error.code]" is="#[MunitTools::equalTo(503)]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="orderPost_APIKIT_BadRequest" doc:id="b8aab8ba-44e0-49cb-a292-4afa7007c020" description="Test" expectedErrorType="APIKIT:BAD_REQUEST" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="a1af9042-fba0-458b-8842-db6330d451ff" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="9f53d72d-1383-4a75-82f1-09bc1cb69fee" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="POST" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:BAD_REQUEST" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="a1a800c8-c822-42b9-846e-81979ba0174e" >
+				<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "orderId": "ORD-1001",&#10;  "customerId": "C001",&#10;  "customerEmail": "kothaneelakanta001@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50,&#10;  "totalAmount": 100&#10;}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="2ad7ede7-2530-4cb1-9037-b4aad4571b89" name="post:\orders:application\json:order-config" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="f1de2496-be77-4bd5-b176-24416e62ed0c" expression="#[payload.error.code]" is="#[MunitTools::equalTo(400)]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="orderPost_ApiKitNotFound" doc:id="ed56082f-2044-4baa-97ac-ea818e46b965" description="Test" expectedErrorType="APIKIT:NOT_FOUND" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="d4a020b0-6c84-41f9-9790-462cb8135f88" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="9f53d72d-1383-4a75-82f1-09bc1cb69fee" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="POST" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="APIKIT:NOT_FOUND" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="ff0cdf0d-dbca-4ca9-af10-8aa52bfdd7e3" >
+				<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "orderId": "ORD-1001",&#10;  "customerId": "C001",&#10;  "customerEmail": "kothaneelakanta001@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50,&#10;  "totalAmount": 100&#10;}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="cf51b3c8-28b8-4686-9852-128051e261e1" name="post:\orders:application\json:order-config" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="f804b697-5309-4ccb-9ef5-5715318c562a" expression="#[payload.error.code]" is="#[MunitTools::equalTo(404)]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="orderPost_AnyError" doc:id="e679eb42-2e21-4bd2-92e6-f62889ff7f9e" description="Test" expectedErrorType="MULE:UNKNOWN" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when" doc:id="efdfa26a-6169-4af4-b440-8c74e02e153d" processor="http:request" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Request" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="9f53d72d-1383-4a75-82f1-09bc1cb69fee" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="POST" attributeName="method" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:error typeId="MULE:UNKNOWN" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<munit:set-event doc:name="Set Event" doc:id="9430ae04-9133-42ec-aaa1-9b3c54630c35" >
+				<munit:payload value='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;  "orderId": "ORD-1001",&#10;  "customerId": "C001",&#10;  "customerEmail": "kothaneelakanta001@gmail.com",&#10;  "productId": "P001",&#10;  "quantity": 2,&#10;  "price": 50,&#10;  "totalAmount": 100&#10;}]' mediaType="application/json" />
+			</munit:set-event>
+			<flow-ref doc:name="Flow-ref to processOrder-main" doc:id="9a61bf95-c9d0-4543-bc7c-ac035f475334" name="post:\orders:application\json:order-config" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-that doc:name="Assert that" doc:id="05cfd9c8-879d-45ae-a465-17a2e2d0c1ae" expression="#[payload]" is="#[MunitTools::notNullValue()]" />
+		</munit:validation>
+	</munit:test>
+
+
+</mule>

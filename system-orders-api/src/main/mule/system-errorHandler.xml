@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<error-handler name="global-system-error-handler" doc:id="17eb3757-e936-488b-9cfa-11b4221ff030" >
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="ff033e62-4715-4f40-bce2-45baf4844ea0" type="DB:CONNECTIVITY">
+			<logger level="INFO" doc:name="Logger" doc:id="921bbe62-1742-4661-9f7c-7216ad0c57b5" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="1b9eaa47-eed3-4c82-bf84-44c3bc06190e" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type" : "Database connectivity error",
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4aaab036-e1cd-49ed-80fa-ac861af1013f" type="EMAIL:SEND">
+			<logger level="INFO" doc:name="Logger" doc:id="94a5644a-871b-4d82-8fa7-d74c3d7cc67e" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="0e09b0b3-9595-46c9-9d4e-4265712b5d02" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type" : "Email sending failed",
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7acc5fe1-3035-442e-bee1-3aa929b90e67" type="HTTP:NOT_FOUND">
+			<logger level="INFO" doc:name="Logger" doc:id="61d55436-a7ef-46dc-abb6-15d6ebe4bb65" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="7860ee8a-fbfd-47d4-8ef5-d8b3a4c86383">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:404,
+		"error Type" : "Resource_Not_Found",
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		
+</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="529704ce-343e-4242-a322-ab388f0d0316" type="ANY">
+			<logger level="INFO" doc:name="Logger" doc:id="a315fd68-452c-4d15-b4d0-7f799a2f23df" message="#[error.description]" />
+			<ee:transform doc:name="Transform Message" doc:id="f9894b51-7964-4278-9b5d-ff6b0cdc1408">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type" : error.errorType.identifier,
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+
+		</on-error-propagate>
+	
+</error-handler>
+</mule>

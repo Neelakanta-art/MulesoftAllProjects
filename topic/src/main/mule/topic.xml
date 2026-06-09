@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd">
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="eb6a2a5b-7ff6-48be-83e4-1b9d75559d74" >
+		<jms:active-mq-connection username="admin" password="admin" >
+			<jms:factory-configuration brokerUrl="tcp://0.0.0.0:61616" />
+		</jms:active-mq-connection>
+		<jms:consumer-config >
+			<jms:consumer-type >
+				<jms:topic-consumer />
+			</jms:consumer-type>
+		</jms:consumer-config>
+	</jms:config>
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="f608a5af-eb4c-4ed7-977f-92ca97f4a6e6" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="topicFlow" doc:id="da1b559e-9fd3-402e-8d6b-3cf0a6031c64" >
+		<http:listener doc:name="Listener" doc:id="b8cc9997-018c-4021-a3c8-ad858a5f89ab" config-ref="HTTP_Listener_config" path="/topicqueue"/>
+		<jms:publish doc:name="Publish" doc:id="42ae29a3-3d48-47a8-b03b-9cde93a7455e" config-ref="JMS_Config" destination="topic1" destinationType="TOPIC" sendCorrelationId="NEVER"/>
+	</flow>
+	<flow name="topicFlow1" doc:id="1e44f7aa-730b-470d-b0b4-7a7027353cae" >
+		<jms:listener doc:name="On New Message" doc:id="1dbe2eb9-0dfa-43c4-bad8-f61e4fc8358a" destination="topic1" config-ref="JMS_Config" numberOfConsumers="1">
+			<jms:consumer-type >
+				<jms:topic-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="d464ea42-3013-45aa-bf5f-f245b08fbc99" message="topic consumer1 #[payload]"/>
+	</flow>
+	<flow name="topicFlow2" doc:id="40a4f6f5-ad43-4fe8-a522-32d4c8795f82" >
+		<jms:listener doc:name="On New Message" doc:id="d85e90b2-40be-4f8f-88d3-ffc69555cf50" config-ref="JMS_Config" destination="topic1" numberOfConsumers="1">
+			<jms:consumer-type >
+				<jms:topic-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="6def203d-1582-4144-b19b-700bf5599cef" message="topic consumer2 #[payload]"/>
+	</flow>
+	<flow name="topicFlow3" doc:id="3c42c55f-b702-4fe3-a2a8-4ac0476c0e21" >
+		<jms:listener doc:name="On New Message" doc:id="7eb54f1d-33f3-49b4-a608-221b97ab8a7c" config-ref="JMS_Config" destination="topic1" numberOfConsumers="1">
+			<jms:consumer-type >
+				<jms:topic-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="9fa195f5-f76f-40f5-a3af-53bf48791764" message="topic consumer3 #[payload]"/>
+	</flow>
+</mule>

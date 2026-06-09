@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd">
+    <http:listener-config name="weather-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="weather-config" api="resource::88e0622d-ba3b-42cc-b7f1-2bf55b71fc38:weather:1.0.1:raml:zip:weather.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <http:request-config name="HTTP_Request_config" doc:name="HTTP Request config" doc:id="802a334b-e841-4616-bfda-c6d267e2c7f5" >
+		<http:request-connection host="api.weatherapi.com" protocol="HTTPS" port="443"/>
+	</http:request-config>
+	<api-gateway:autodiscovery apiId="20928663" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="8d8217f9-0016-48fe-b90f-88d7af181520" flowRef="weather-main" />
+	<flow name="weather-main">
+        <http:listener config-ref="weather-httpListenerConfig" path="/api/*" allowedMethods="GET">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="weather-config" />
+		<error-handler ref="errorHandlerError_Handler" />
+    </flow>
+    <flow name="get:\weather:weather-config">
+        <logger level="INFO" doc:name="Logger" doc:id="23d86a02-d3e3-4a47-bab1-95018fe7090c" message="flow has started"/>
+		<http:request doc:name="Request" doc:id="ecf428ae-e42e-4561-ba28-b8763b70c17c" config-ref="HTTP_Request_config" path="/v1/current.json" sendCorrelationId="NEVER">
+			<http:query-params ><![CDATA[#[{
+	key : "00e1a0d8091a4c4695a101412261504",
+	q : attributes.queryParams.q
+}]]]></http:query-params>
+		</http:request>
+		<logger level="INFO" doc:name="Logger" doc:id="26d72530-fa0d-4670-a5f5-a99d49cee0de" message="weather api called and request came"/>
+		<ee:transform doc:name="Transform Message" doc:id="8659d3c4-8840-4a0c-be36-84907e3dfc65" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="65e493c8-8f94-4971-9bd8-aa2ae87e59e2" message="flow completed"/>
+		<error-handler ref="errorHandlerError_Handler" />
+	   </flow>
+	<flow name="weather-console" doc:id="00464d0c-f314-43b1-9243-cc5415a79ca2" >
+		<http:listener doc:name="Listener" doc:id="c1d2d07f-d947-4919-8ab7-bf4827f42f93" config-ref="weather-httpListenerConfig" path="/console/*" >
+			<http:response statusCode="#[vars.httpStatus default 200]" >
+				<http:headers ><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+			</http:response>
+			<http:error-response statusCode="#[vars.httpStatus default 500]" >
+				<http:body ><![CDATA[#[payload]]]></http:body>
+				<http:headers ><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+			</http:error-response>
+		</http:listener>
+		<apikit:console doc:name="APIkit Console" doc:id="c6f60e37-a996-4e15-90dd-1b4e1fe06c2d" config-ref="weather-config" />
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="36c50af4-64f5-4606-a099-5088891686ae" type="APIKIT:NOT_FOUND" >
+				<ee:transform doc:name="Transform Message" doc:id="aef3bdf7-22cd-434b-bfee-5ed192ba160a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+					</ee:message>
+					<ee:variables >
+						<ee:set-variable variableName="httpStatus" ><![CDATA[404]]></ee:set-variable>
+					</ee:variables>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+</mule>

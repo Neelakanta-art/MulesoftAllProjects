@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:batch="http://www.mulesoft.org/schema/mule/batch"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="72970b06-fd4f-4bab-97a2-d4949a1423ae" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="batchprocessingFlow" doc:id="495b6846-db59-4687-8d36-dbcef7d24997" >
+		<http:listener doc:name="Listener" doc:id="dac557dc-9292-4197-83e0-e99d8d518df7" config-ref="HTTP_Listener_config" path="/batch"/>
+		<set-payload value='#[[1,2,3,4,"a",5,6,"d"]]' doc:name='[1,2,3,4,"a",5,6,"d"]' doc:id="9c9633ef-a0b6-4fe4-9765-63cd06bd5343" />
+		<batch:job jobName="batchprocessingBatch_Job" doc:id="23f0e061-9f23-40c7-8e54-98243efc8669" maxFailedRecords="-1" blockSize="2" schedulingStrategy="ROUND_ROBIN">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="8e2ea9ec-d78d-4122-bc30-482a63a91c76" acceptExpression="payload is Number" acceptPolicy="ALL">
+					<set-payload value="#[payload * 10]" doc:name="Set Payload" doc:id="3fdee66a-4080-4ec8-ad59-09a025fb2a11" />
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="30ec2957-a891-49f6-813a-3aab5991e385" size="2">
+						<logger level="INFO" doc:name="Logger" doc:id="6e488901-299e-466f-9c31-5e9474ad899b" message='"Aggregated output"#[payload]'/>
+					</batch:aggregator>
+				</batch:step>
+				<batch:step name="Batch_Step1" doc:id="c24096d9-fa62-4e73-babf-05051380a262" >
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="cbf473e4-1a29-4a87-a001-b6de15b6f4d5" size="2">
+						<logger level="INFO" doc:name="Logger" doc:id="518575e1-9f49-48a9-bf86-b5a9082f219b" message="#[payload]"/>
+					</batch:aggregator>
+				</batch:step>
+			</batch:process-records>
+		</batch:job>
+	</flow>
+</mule>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="878326bb-70f8-4280-a464-134330aa3020" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="root" database="mulesoft" />
+	</db:config>
+	<os:object-store name="Object_store" doc:name="Object store" doc:id="12b3866c-b0c9-4523-8bca-057795df88e2" />
+	<flow name="objectstoreFlow" doc:id="0a864f92-e417-44cb-ae0d-0e3e040506f8" >
+		<scheduler doc:name="Scheduler" doc:id="8bb595be-4864-4912-86be-65705c0950a3" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="5" timeUnit="MINUTES"/>
+			</scheduling-strategy>
+		</scheduler>
+		<os:retrieve doc:name="Retrieve" doc:id="ed84dc8b-1c00-43f3-b9fa-1c98f602d84e" key="empWaterMark" target="empWaterMark" objectStore="Object_store">
+			<os:default-value ><![CDATA[99]]></os:default-value>
+		</os:retrieve>
+		<logger level="INFO" doc:name="Logger" doc:id="c6523762-6946-4540-a11e-41964c7b8d45" />
+		<db:select doc:name="Select" doc:id="2291aba0-c4e8-4b38-9263-ac56b20798d0" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from objectStore 
+where emp_id > :emp_id;]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	emp_id : vars.empWaterMark
+}]]]></db:input-parameters>
+		</db:select>
+		<logger level="INFO" doc:name="Logger" doc:id="8f46105c-3ee5-4dc3-beb1-309ced6044e1" />
+		<os:store doc:name="Store" doc:id="a5fa948e-4b71-4595-b21d-05f6278b6c79" key="empWaterMark" objectStore="Object_store">
+			<os:value ><![CDATA[#[max(payload.emp_id)]]]></os:value>
+		</os:store>
+		<logger level="INFO" doc:name="Logger" doc:id="76f686e3-c962-42c4-b077-cfd012d459a6" />
+	</flow>
+</mule>

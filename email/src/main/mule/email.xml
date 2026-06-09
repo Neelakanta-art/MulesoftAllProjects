@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:email="http://www.mulesoft.org/schema/mule/email"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="0edf9d5e-8df6-412a-aabd-55272e25443b" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<email:smtp-config name="Email_SMTP" doc:name="Email SMTP" doc:id="2b3f2bfa-4f9d-4e9e-9079-b23422e6d103" >
+		<email:smtp-connection host="smtp.gmail.com" port="587" user="kothaneelakanta002@gmail.com" password="jcprjmvuwjoijvak" >
+			<email:properties >
+				<email:property key="mail.smtp.starttls.enable" value="true" />
+			</email:properties>
+		</email:smtp-connection>
+	</email:smtp-config>
+	<flow name="emailFlow" doc:id="beffad83-e12e-4aeb-8aa2-1ef2b0b7a5e2" >
+		<http:listener doc:name="Listener" doc:id="e4a4d70f-abd9-4ee3-a15c-744be5455b31" config-ref="HTTP_Listener_config" path="/email"/>
+		<ee:transform doc:name="Transform Message" doc:id="cb5f51b7-46e9-4f02-862d-05a6a3c8eed8">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+"Hello from Mulesoft Email connector"]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<email:send doc:name="Send" doc:id="53de1391-6745-4d2b-91b6-695daecd2600" config-ref="Email_SMTP" fromAddress="kothaneelakanta002@gmail.com" subject="TestMail">
+			<email:to-addresses >
+				<email:to-address value="kothaneelakanta001@gmail.com" />
+			</email:to-addresses>
+			<email:cc-addresses />
+			<email:body contentType="text/plain" />
+		</email:send>
+		<logger level="INFO" doc:name="Logger" doc:id="d9066c06-c4f3-4b19-bc6e-85fea382f910" message="mail sent succssfully"/>
+	</flow>
+</mule>

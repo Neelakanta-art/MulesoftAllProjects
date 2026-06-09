@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<flow name="isertUsingParallelForEachFlow" doc:id="5adc9b6d-f95d-4438-8324-7ad353595bae" >
+		<http:listener doc:name="Listener" doc:id="d7909983-6027-41ec-98aa-74106a8607b9" config-ref="HTTP_Listener_config" path="/parallel_insert"/>
+		<logger level="INFO" doc:name="Start Logger" doc:id="0b919d9a-e478-4d01-b741-c9d98e3d13af" message="Parallel for each flow started"/>
+		<ee:transform doc:name="Set rows" doc:id="f8e0646c-8b7d-459b-a445-95ad409b8796" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[  { "name": "Hannah", "age": 24 },]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Before parallel for each Logger" doc:id="4775b4d7-df6e-4b76-b073-47be0e8f0932" message="#[payload]"/>
+		<parallel-foreach doc:name="Parallel For Each" doc:id="70ffc065-9d79-469a-85a8-48c4cbd9f161" >
+			<logger level="INFO" doc:name="Logger" doc:id="44f6844f-5953-4dc7-acf2-3cf64ca6e0cd" message="#[payload]"/>
+			<db:insert doc:name="Inser_into_name_age" doc:id="bf18523f-a036-42e2-9019-1c1cc6d76eea" config-ref="Database_Config">
+				<db:sql ><![CDATA[insert into name_age (name,age) values (:name, :age);]]></db:sql>
+				<db:input-parameters ><![CDATA[#[{
+	name : payload.name,
+	age : payload.age
+}]]]></db:input-parameters>
+			</db:insert>
+			<logger level="INFO" doc:name="Logger" doc:id="e94e0673-b385-4ed0-836e-c5a32bddb81c" message="1 row inserted successfully"/>
+		</parallel-foreach>
+		<ee:transform doc:name="Transform Message" doc:id="eb27e0ff-d0b2-4838-bef0-647ef4a181c6" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"rows" : sizeOf(payload) ++ " rows inserted successfully"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

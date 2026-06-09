@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="get-employee-by-idFlow" doc:id="6207f8ba-aa70-4392-94f2-7f6b4dbd19ed" >
+		<http:listener doc:name="Listener" doc:id="6120f46e-536e-4245-bbe6-d6153a05bec2" config-ref="HTTP_Listener_config" path="select-employee" allowedMethods="GET"/>
+		<logger level="INFO" doc:name="Logger" doc:id="fd66f680-a731-4bdf-b276-a4514618cf88" message="started"/>
+		<db:select doc:name="Select" doc:id="ef804ea6-6d5a-4543-ba26-cbe3819ce151" config-ref="Database_Config">
+			<db:sql ><![CDATA[select empId,empname,salary from employee where empId = :emp_id]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	emp_id : attributes.queryParams.employeeId
+}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="3cbf5ce6-52d9-47f3-8d19-9aa713345fa1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+
+{
+	empId : payload[0].empId,
+	empName : payload[0].empname,
+	salary : payload[0].salary
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="925b9502-ab0c-4e49-b5f5-50adbdb1ea00" message="selection completed"/>
+	</flow>
+</mule>

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:email="http://www.mulesoft.org/schema/mule/email" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd  http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd http://www.mulesoft.org/schema/mule/email http://www.mulesoft.org/schema/mule/email/current/mule-email.xsd">
+    <http:listener-config name="system-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8083" />
+    </http:listener-config>
+    <apikit:config name="system-config" api="resource::88e0622d-ba3b-42cc-b7f1-2bf55b71fc38:system:1.0.2:raml:zip:system.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <db:config name="Database_Config" doc:name="Database Config" doc:id="be0bfadc-0435-4b59-bb65-ab03517bdce9">
+        <db:my-sql-connection host="localhost" port="3306" user="root" password="root" database="project" />
+    </db:config>
+    <email:smtp-config name="Email_SMTP" doc:name="Email SMTP" doc:id="788583e0-0a26-4059-965a-d8f9abe4c033">
+        <email:smtp-connection host="smtp.gmail.com" port="587" user="kothaneelakanta002@gmail.com" password="jcprjmvuwjoijvak">
+            <email:properties>
+                <email:property key="mail.smtp.starttls.enable" value="true" />
+            </email:properties>
+        </email:smtp-connection>
+    </email:smtp-config>
+    <flow name="system-main" doc:id="4de2127c-0b60-4c06-95cc-060aebff5377">
+        <http:listener config-ref="system-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="system-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="system-console">
+        <http:listener config-ref="system-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="system-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="post:\saveOrder:application\json:system-config" doc:id="98fb99f6-6fe4-4ff2-992d-bdcb9b9a8107">
+        <logger level="INFO" doc:name="Logger" doc:id="cc749876-4001-414b-a74f-9ac1aa2724fa" message="saving the following order into database #[payload]" />
+        <db:insert doc:name="Insert" doc:id="3c2df211-eb90-4d65-b8d5-a74de885cdb6" config-ref="Database_Config">
+            <db:sql><![CDATA[INSERT INTO orders 
+    (orderId, customerId, customerEmail, productId, quantity, price, totalAmount)
+VALUES
+    (:orderId, :customerId, :customerEmail, :productId, :quantity, :price, :totalAmount)]]></db:sql>
+            <db:input-parameters><![CDATA[#[{
+  orderId      : payload.orderId,
+  customerId   : payload.customerId,
+  customerEmail: payload.customerEmail,
+  productId    : payload.productId,
+  quantity     : payload.quantity,
+  price        : payload.price,
+  totalAmount  : payload.totalAmount
+}]]]></db:input-parameters>
+        </db:insert>
+        <logger level="INFO" doc:name="Logger" doc:id="1b70e5d0-e887-467b-9ee4-8b4385710394" message="Order saved into database successfully"/>
+		<ee:transform doc:name="Transform Message" doc:id="158fc8b3-6c88-40ba-a490-6b5cc731dda7">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status" : "Success",
+	"message" : "order saved successfully"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<error-handler ref="global-system-error-handler" />
+    </flow>
+    <flow name="post:\sendMail:application\json:system-config">
+        <logger level="INFO" doc:name="Logger" doc:id="02d1717c-8b88-4e8c-9b82-9d55e18e383a" message="sending Email to  #[payload.customerEmail]" />
+        <ee:transform doc:name="Transform Message" doc:id="5940eb8d-8ef1-4aca-a29f-09a18a92baf8" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<email:send doc:name="Send" doc:id="965abc30-52c0-43d4-b84b-2f2c6849d018" config-ref="Email_SMTP" fromAddress="kothaneelakanta002@gmail.com" subject="Order confirmation">
+            <email:to-addresses >
+				<email:to-address value="#[payload.customerEmail]" />
+			</email:to-addresses>
+			<email:bcc-addresses />
+			<email:reply-to-addresses />
+			<email:body contentType="text/plain">
+				
+            </email:body>
+        </email:send>
+        <logger level="INFO" doc:name="Logger" doc:id="12ec7c9b-3421-44bc-b427-a43e4594a5cf" message="Email sent Successfully"/>
+		<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"status" : "Success",
+	"message": "Email sent Successfully"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<error-handler ref="global-system-error-handler" />
+    </flow>
+</mule>

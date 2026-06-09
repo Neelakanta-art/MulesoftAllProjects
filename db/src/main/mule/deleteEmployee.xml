@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="deleteEmployeeFlow" doc:id="57ca9e42-7694-4736-9c57-7560512ff9c1" >
+		<http:listener doc:name="Listener" doc:id="6c15113b-59ae-4156-a127-7db452f1c31f" config-ref="HTTP_Listener_config" path="delete-Employee" allowedMethods="DELETE"/>
+		<logger level="INFO" doc:name="Logger" doc:id="7cd8c339-0b09-426a-adc5-242660adc264" message="started"/>
+		<db:delete doc:name="Delete" doc:id="20df77b5-ce6d-46a8-aec8-a57bae3b7e2c" config-ref="Database_Config">
+			<db:sql ><![CDATA[delete from employee where empId = :empid]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	empid : attributes.queryParams.empId
+}]]]></db:input-parameters>
+		</db:delete>
+		<ee:transform doc:name="Transform Message" doc:id="35654287-dd71-485c-818d-15aabd2c99b0" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="f790352e-0e7c-446c-9a04-f99d2ea1222b" message="delete flow completed"/>
+	</flow>
+</mule>

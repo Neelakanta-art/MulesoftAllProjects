@@ -1,0 +1,47 @@
+{
+    "location": {
+        "name": "Salem",
+        "region": "Tamil Nadu",
+        "country": "India",
+        "lat": 11.65,
+        "lon": 78.1667,
+        "tz_id": "Asia/Kolkata",
+        "localtime_epoch": 1776244971,
+        "localtime": "2026-04-15 14:52"
+    },
+    "current": {
+        "last_updated_epoch": 1776244500,
+        "last_updated": "2026-04-15 14:45",
+        "temp_c": 40.5,
+        "temp_f": 104.9,
+        "is_day": 1,
+        "condition": {
+            "text": "Sunny",
+            "icon": "//cdn.weatherapi.com/weather/64x64/day/113.png",
+            "code": 1000
+        },
+        "wind_mph": 4.9,
+        "wind_kph": 7.9,
+        "wind_degree": 157,
+        "wind_dir": "SSE",
+        "pressure_mb": 1004.0,
+        "pressure_in": 29.65,
+        "precip_mm": 0.0,
+        "precip_in": 0.0,
+        "humidity": 16,
+        "cloud": 4,
+        "feelslike_c": 40.7,
+        "feelslike_f": 105.2,
+        "windchill_c": 40.5,
+        "windchill_f": 104.9,
+        "heatindex_c": 40.7,
+        "heatindex_f": 105.2,
+        "dewpoint_c": 9.5,
+        "dewpoint_f": 49.2,
+        "vis_km": 10.0,
+        "vis_miles": 6.0,
+        "uv": 7.6,
+        "gust_mph": 5.7,
+        "gust_kph": 9.1
+    }
+}

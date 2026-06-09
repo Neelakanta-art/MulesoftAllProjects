@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<flow name="choicerouterFlow" doc:id="05d5bf53-1890-42e0-aa63-1a1b9c9d8387" >
+		<http:listener doc:name="Listener" doc:id="e746baa7-41b1-4358-90c8-bf3b4c43b6e6" />
+		<logger level="INFO" doc:name="Logger" doc:id="8f6b09cd-e6ba-438f-8414-7dfa2ac9f81b" />
+		<choice doc:name="Choice" doc:id="491cb56d-0671-44f3-af32-0558549345ff" >
+			<when expression="payload is String"/>
+		</choice>
+	</flow>
+</mule>

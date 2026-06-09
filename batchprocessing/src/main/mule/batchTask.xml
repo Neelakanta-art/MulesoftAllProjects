@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:batch="http://www.mulesoft.org/schema/mule/batch" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/batch http://www.mulesoft.org/schema/mule/batch/current/mule-batch.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="94608713-c5f1-4aa0-ba24-fd3538f6681a" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="root" database="mulesoft" />
+	</db:config>
+	<file:config name="File_Config" doc:name="File Config" doc:id="3a6f6f1e-bc5c-430d-a74a-b88739d3f8c9" >
+		<file:connection workingDir="C:\Users\2488703\AnyPointStudio\studio-workspace\batchprocessing\src\main\resources" />
+	</file:config>
+	<flow name="batchTaskFlow" doc:id="60f98431-3688-4182-b113-58c663deb1d7" >
+		<http:listener doc:name="Listener" doc:id="dcda5f2d-6a8b-4ac2-8808-24ac10a817d7" config-ref="HTTP_Listener_config" path="/batchtask"/>
+		<file:read doc:name="ReadCSVFile" doc:id="38b9c365-329e-4823-b273-e62252644151" config-ref="File_Config" path="student_records.csv"/>
+		<ee:transform doc:name="Transform Message" doc:id="e106ecec-68d8-43fd-9901-abcdb081bdc2" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="9b8dba10-920b-4976-b613-4ff5fbbde53c" message="#[payload]"/>
+		<batch:job jobName="batchTaskBatch_Job" doc:id="30123072-b737-42ca-bfe6-b1cb4b354b15" maxFailedRecords="-1" blockSize="5" maxConcurrency="2" schedulingStrategy="ROUND_ROBIN">
+			<batch:process-records >
+				<batch:step name="Batch_Step" doc:id="6de42208-a325-4c5a-9ad6-ad7bfe24690f" acceptExpression="#[payload.marks as Number &gt; 40]">
+					<logger level="INFO" doc:name="Logger" doc:id="f48f600d-d2ce-455b-aa81-3f3b9e80dbba" message="processing student #[payload]"/>
+					<db:insert doc:name="Insert" doc:id="0969a45a-ae73-4112-8256-ee8f9f04590e" config-ref="Database_Config">
+						<db:sql ><![CDATA[insert into marks(id,name,marks) values(:id,:name,:marks)]]></db:sql>
+						<db:input-parameters ><![CDATA[#[{
+	id : payload.id as Number,
+	name : payload.name,
+	marks : payload.marks as Number
+}]]]></db:input-parameters>
+					</db:insert>
+				</batch:step>
+				<batch:step name="FailedRecords" doc:id="cf89af89-9ae8-42bf-9877-19f2a7a72132" acceptExpression="#[payload.marks as Number &gt; 40]" acceptPolicy="ONLY_FAILURES">
+					<logger level="INFO" doc:name="Logger" doc:id="829c73a2-2a71-465e-bbe9-9c5bc1b3ff81" message='"Failed student record: "#[payload]'/>
+					<batch:aggregator doc:name="Batch Aggregator" doc:id="7a6bea24-e89a-4da1-bc64-9cb00e72a7d7" size="5">
+						<logger level="INFO" doc:name="Logger" doc:id="d2c5f043-3cae-45ae-bd98-aa186ed1cfbb" message='"Failed batch records :" #[payload]'/>
+					</batch:aggregator>
+				</batch:step>
+			</batch:process-records>
+			<batch:on-complete >
+				<logger level="INFO" doc:name="Logger" doc:id="b44427ca-9c26-44ba-a7fb-a541303912b9" message='#[payload]'/>
+			</batch:on-complete>
+		</batch:job>
+		<ee:transform doc:name="Transform Message" doc:id="08875fea-956b-4586-a078-1ba5ecc3c095">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+	</flow>
+</mule>

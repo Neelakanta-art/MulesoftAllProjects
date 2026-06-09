@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config1" doc:name="HTTP Listener config" doc:id="cfc951f7-3b1c-4d9c-8297-cbb938c4abed" >
+		<http:listener-connection host="0.0.0.0" port="8082" />
+	</http:listener-config>
+	<flow name="sampleFlow" doc:id="462ef951-e51d-4f09-bfb2-80acf1db0599" >
+		<http:listener doc:name="Listener" doc:id="55bdadfd-3248-4a0f-bd36-14a84e21dc54" config-ref="HTTP_Listener_config1" path="/sample"/>
+		<logger level="INFO" doc:name="Logger" doc:id="78f467f5-4f85-469a-8729-90eb0fcd856f" message="flow started"/>
+		<set-payload value="#[[1,2,3,4,5,6]]" doc:name="[1,2,3,4,5,6]" doc:id="8c067c26-b8a4-4ead-b647-4ab3a2ddac46" />
+		<set-variable value="#[[]]" doc:name="Set Variable" doc:id="9387a869-b6fb-4715-9c11-09be5b78382c" variableName="var"/>
+		<foreach doc:name="For Each" doc:id="28bbbbd7-d494-4345-bd1c-925a529b6700" >
+			<logger level="INFO" doc:name="Logger" doc:id="51fd1545-20d7-47cf-b3c8-beb396041789" message="#[payload]"/>
+			<set-payload value="#[payload * 10]" doc:name="Set Payload" doc:id="8ee972eb-52d6-47ae-8fe6-ffd733e3a879" />
+			<set-variable value='#[vars."var" + payload]' doc:name="Set Variable" doc:id="f6a138d3-1944-4242-8130-1e0456f34294" variableName="var1"/>
+			<logger level="INFO" doc:name="Logger" doc:id="ae3b4627-78cd-4af6-9552-29df774e2c6a" message="#[payload]"/>
+		</foreach>
+		<logger level="INFO" doc:name="Logger" doc:id="4ebcbc51-d68a-4c9d-9a45-9daa48375165" />
+		<ee:transform doc:name="Transform Message" doc:id="a912e33a-09dc-47f8-9d61-a483fa8d38d3" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"output" : vars.var1
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

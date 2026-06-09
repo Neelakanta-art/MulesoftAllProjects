@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="20fd66c4-1216-4250-ad73-c77f994c6a74" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<http:request-config name="HTTP_Request_config" doc:name="HTTP Request config" doc:id="6f20209a-a8e8-4e58-b145-e4d92760696e" >
+		<http:request-connection host="api.weatherapi.com" protocol="HTTPS" port="443"/>
+	</http:request-config>
+	<db:config name="Database_Config" doc:name="Database Config" doc:id="a88a7670-7db6-4b16-bcce-60014484808e" >
+		<db:my-sql-connection host="localhost" port="3306" user="root" password="root" database="mulesoft" />
+	</db:config>
+	<flow name="scatter_gatherFlow" doc:id="c309aa41-960b-496c-8de0-dd5795330f93" >
+		<http:listener doc:name="Listener" doc:id="9b569f9c-27f2-41a3-8044-feafb630b591" config-ref="HTTP_Listener_config" path="/scatter-gather"/>
+		<logger level="INFO" doc:name="Logger" doc:id="df9b0ef5-2dc9-4427-bd50-4909de836018" message='flow started '/>
+		<scatter-gather doc:name="Scatter-Gather" doc:id="3e623fdc-b0a4-4875-8b75-d57551008d3d" >
+			<route >
+				<logger level="INFO" doc:name="target1" doc:id="e83fff26-a9bc-4e2a-9296-e3f2b0e6c350" message="target 1 has started"/>
+				<http:request doc:name="Request" doc:id="01db0b55-62e2-43f3-a0b3-308025cd8953" config-ref="HTTP_Request_config" path="/v1/current.json">
+					<http:query-params ><![CDATA[#[{
+	key : "00e1a0d8091a4c4695a101412261504",
+	q : attributes.queryParams.q
+}]]]></http:query-params>
+				</http:request>
+				<ee:transform doc:name="Transform Message" doc:id="0d3d1c0f-02e2-4bec-a0cd-03a1ea59e6cd" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<logger level="INFO" doc:name="Logger" doc:id="cfda4d10-2f0e-4acd-b7e1-aeb0996cae97" message="end of target 1"/>
+			</route>
+			<route >
+				<logger level="INFO" doc:name="target2" doc:id="b7a9e181-4483-4383-b30e-403f794c169d" message="target2 has started"/>
+				<db:select doc:name="Select" doc:id="8e422e64-d71c-4e74-ba06-4ee73494dd76" config-ref="Database_Config">
+					<db:sql ><![CDATA[select * from marks;]]></db:sql>
+				</db:select>
+				<ee:transform doc:name="Transform Message" doc:id="d1a33a4a-77b0-4a54-bc73-9abe21de512e" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<logger level="INFO" doc:name="Logger" doc:id="1991c73b-75c8-4ca1-8c79-da92fdc47062" message="end of target 2"/>
+			</route>
+			<route >
+				<logger level="INFO" doc:name="target3" doc:id="8c4941f5-1b74-4319-8d29-4fc35a636d5c" message="target3 has started"/>
+				<set-payload value="this is from target 3" doc:name="Set Payload" doc:id="19031def-456b-474f-b1eb-5c4f649dce43" />
+				<logger level="INFO" doc:name="Logger" doc:id="a2695a5a-abc5-4eef-929d-bacaa767ff40" message="end of target 3"/>
+			</route>
+		</scatter-gather>
+		<ee:transform doc:name="Transform Message" doc:id="ca1bea71-7983-45a6-a6f8-c4437d3a7462" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="c4202530-0a88-4a68-baed-594bfea4a079" message="#[payload]"/>
+		<logger level="INFO" doc:name="Logger" doc:id="6bd2a3b5-47ef-4baf-87ab-746e370a069b" message='flow ended'/>
+	</flow>
+</mule>

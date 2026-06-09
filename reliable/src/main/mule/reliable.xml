@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="e9055642-c500-48c7-8c63-d2e8795217a2" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="a8f32cc7-aff4-44a2-a43d-e0ac460eb85d" >
+		<jms:active-mq-connection username="admin" password="admin" >
+			<jms:factory-configuration brokerUrl="tcp://0.0.0.0:61616" maxRedelivery="2" initialRedeliveryDelay="5000" redeliveryDelay="5000"/>
+		</jms:active-mq-connection>
+		<jms:consumer-config maxRedelivery="2" />
+		<jms:producer-config persistentDelivery="true" />
+	</jms:config>
+	<flow name="reliableFlow" doc:id="de563bcb-0f2b-40e1-8205-7c25407953ba" >
+		<http:listener doc:name="Listener" doc:id="89cd8dc5-d178-4753-8889-900f816adcbf" config-ref="HTTP_Listener_config" path="/reliable"/>
+		<jms:publish doc:name="Publish" doc:id="607f09f1-fd3a-4fec-a76c-f40f62330f4e" config-ref="JMS_Config" destination="q2" persistentDelivery="true"/>
+	</flow>
+	<flow name="reliableFlow1" doc:id="37b07224-e73e-463a-a1d0-887be93ac809" >
+		<jms:listener doc:name="On New Message" doc:id="2910f36f-c5c2-4fd0-bc9b-bbf2f1201b7e" destination="q2" config-ref="JMS_Config">
+			<jms:consumer-type >
+				<jms:queue-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="31adfbbe-0aee-48eb-aec8-445474905dc3" message="before raising error #[payload]"/>
+		<raise-error doc:name="Raise error" doc:id="f636105e-c004-4e4c-b29f-4690505151a3" type="CUSTOM:MY_ERROR" description="custom error"/>
+		<logger level="INFO" doc:name="Logger" doc:id="4c792d70-f1b2-45ec-9a00-2ad7d6f50005" message="After raising error "/>
+	</flow>
+</mule>

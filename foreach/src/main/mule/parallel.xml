@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="parallelFlow" doc:id="cfac41da-9510-4c07-923c-da305985b094" >
+		<http:listener doc:name="Listener" doc:id="465bb8a5-b51d-4353-9a8c-63593508704a" config-ref="HTTP_Listener_config" path="/parallel"/>
+		<logger level="INFO" doc:name="Logger" doc:id="70bd8241-3ff5-42ff-9f3f-1822dc14d9b2" message="flow started"/>
+		<ee:transform doc:name="[1,2,3,4,5]" doc:id="b60800e2-06ae-4433-a5af-561cb93e684c" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[1,2,3,"a",4,5]]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<parallel-foreach doc:name="Parallel For Each" doc:id="8c511df8-c3b1-4652-aecc-14b9f0765057" >
+			<logger level="INFO" doc:name="Logger" doc:id="1d636c6a-79c1-4708-9599-8f48c326cf35" />
+			<set-payload value="#[payload + 10]" doc:name="Set Payload" doc:id="1e571380-ebfc-4057-bad8-7bf3f97e7260" />
+			<logger level="INFO" doc:name="Logger" doc:id="8bbbd55c-e78f-4f89-9b98-8a9e0f6466fb" message="#[payload]"/>
+		</parallel-foreach>
+		<logger level="INFO" doc:name="Logger" doc:id="080c8f6a-7ba8-4dff-9345-1c788dea54f0" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="fdb4053d-184a-4beb-9c97-8bc00f907813" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>

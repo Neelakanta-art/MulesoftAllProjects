@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<error-handler name="global-experience-errorHandler" doc:id="c39afe91-5e44-4b24-aca9-bbe0e4f88074" >
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="32b829d0-fca1-4a9f-bb26-a1fb0c59129a" type="HTTP:CONNECTIVITY">
+			<logger level="INFO" doc:name="Logger" doc:id="dca976cb-794f-4bbf-a728-0f3eff654751" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="300d3ce0-c991-4fdf-b0ee-d3791add2f79" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:503,
+		"error Type" : "DOWN_STREAM_CONNECTIVITY_ERROR",
+		"error Description" : "unable to connect to process API"
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="3fc8aaf7-7c5b-46c6-80da-8e3b00449b8d" type="APIKIT:BAD_REQUEST">
+			<logger level="INFO" doc:name="Logger" doc:id="29338a6e-702b-4739-b44e-5067c7f33916" />
+			<ee:transform doc:name="Transform Message" doc:id="9d57dacd-128b-4ea5-9acb-877ee2737521" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:400,
+		"error Type" : "BAD_REQUEST",
+		"error Description" : "Invalid input data"
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8db4c10c-9170-4f11-a78c-207771c63205" type="APIKIT:NOT_FOUND">
+			<logger level="INFO" doc:name="Logger" doc:id="daaf2e00-18f9-4550-82e0-dec38c8f2540" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="4d96bc46-6a69-4c07-bc9c-42c69d66e5c9" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:404,
+		"error Type" : "RESOURCE_NOT_FOUND",
+		"error Description" : "Request resource does not exist"
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8791c74b-f640-49e3-8388-203d83ad24dc" type="ANY">
+			<logger level="INFO" doc:name="Logger" doc:id="14bdfdd4-8920-48a1-8f8a-03ab54486496" message="Unknown experience api errror"/>
+			<ee:transform doc:name="Transform Message" doc:id="06ea217c-5deb-42a8-9d8c-ffa81dc90dd4" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type" : error.errorType.identifier,
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+	</error-handler>
+</mule>

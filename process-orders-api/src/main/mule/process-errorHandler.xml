@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<error-handler name="global-process-error_Handler" doc:id="3e4a3565-c6ff-4698-a239-0b62f5fc921b" >
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4aa7e42c-ec08-4ded-8590-e0ec1a13b693" type="HTTP:CONNECTIVITY">
+			<logger level="INFO" doc:name="Logger" doc:id="f9bdc4fe-2237-4d36-a34a-34056ac93266" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="d55098ac-1b68-4a03-bf12-576bd1e62f21" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:503,
+		"error Type" : "PROCESS_API_CONNECTIVITY",
+		"error Description" : "Unable to connect to down stream"
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="7b885a37-d64f-401b-b43b-971df862de30" type="JMS:PUBLISHING">
+			<logger level="INFO" doc:name="Logger" doc:id="536ade63-5f4a-46ff-ae12-b85c5e3d4f5f" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="e13ecc76-4921-4fcf-8b68-c3e9c778d412" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type" : "QUEUE_ERROR",
+		"error Description" : "Failed to publish message into queue"
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+		<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4443c6fe-ea10-4978-92f4-5f036c5c3dfe" type="ANY">
+			<logger level="INFO" doc:name="Logger" doc:id="96c5a663-802e-4585-ba8e-c23243e87136" message="#[error.description]"/>
+			<ee:transform doc:name="Transform Message" doc:id="1eb97c67-cf75-4533-9238-36c95aa1338b" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	error:{
+		code:500,
+		"error Type":error.errorType.identifier,
+		"error Description" : error.description
+	}
+}]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		</on-error-propagate>
+	</error-handler>
+</mule>
